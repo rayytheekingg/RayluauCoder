@@ -68,6 +68,7 @@ DEBUG_TEXT = re.compile(
     r"^\W*(?:here|got here|reached|test|testing|debug\b.*|asdf|foo|bar|hi|hello|ok|okay|yes|no|working|works|x|\d+)\W*$",
     re.I,
 )
+EXAMPLE_HEADER = re.compile(r"^\s*(?:usage|examples?)\s*:\s*$", re.I)
 COMMENTED_CODE = re.compile(
     r"""^\s*(?:
         (?:local|const)\s+\w+\s*[:=,] |
@@ -348,12 +349,21 @@ def order_findings(code_lines, block_at_line, bracket_at_line):
 
 def comment_findings(comments):
     findings = []
+    example_line = None  # last line of a "Usage:" or "Example:" comment block, whose code lines are on purpose
     for number, text, kind in comments:
         todo = TODO_WORD.search(text)
         if todo and len(re.findall(r"[A-Za-z0-9']+", todo.group(2))) < 3:
             findings.append(("todo", number, f"{todo.group(1)} needs more detail, or remove it"))
         if kind != "line" or text.startswith(("-", "!")):
+            example_line = None
             continue
+        if EXAMPLE_HEADER.match(text):
+            example_line = number
+            continue
+        if example_line is not None and number == example_line + 1 and text.strip():
+            example_line = number
+            continue
+        example_line = None
         if COMMENTED_CODE.match(text):
             findings.append(("commented-code", number, "looks like commented-out code. Delete it"))
     return findings

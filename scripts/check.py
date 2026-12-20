@@ -31,6 +31,8 @@ ANALYZE_LINE = re.compile(r"^(.+?)\((\d+),(\d+)\): (\w+): (.*)$")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 LSP_LOG_LINE = re.compile(r"^\[(INFO|WARN)\]")
 LSP_MISSING_KEY = re.compile(r"Key '[^']+' not found in (?:external type|class) '(\w+)'")
+# A type from another module, such as Theme.ColorToken. It is unknown only when the require is unresolved.
+LSP_MODULE_TYPE = re.compile(r"Unknown type '\w+\.\w+'")
 CHILD_CONTAINER_CLASSES = {
     "Actor", "Backpack", "Configuration", "Folder", "Instance", "Lighting", "LocalScript", "Model",
     "ModuleScript", "PlayerGui", "PlayerScripts", "ReplicatedFirst", "ReplicatedStorage", "Script",
@@ -46,7 +48,8 @@ CODE_RULES = [
     (r"(?<![\w.:])tick\s*\(", "tick is discouraged. Use os.clock or workspace:GetServerTimeNow."),
     (r"(?<![\w.:])(getfenv|setfenv)\s*\(", "getfenv and setfenv disable Luau optimizations."),
     (r"(?<![\w.:])loadstring\s*\(", "loadstring is risky and disabled by default."),
-    (r":(connect|disconnect)\s*\(", "Lowercase signal methods are deprecated. Use :Connect or :Disconnect."),
+    # :connect only on a signal property (part.Touched:connect), so a helper's own :connect method is not flagged.
+    (r"\.[A-Z]\w*:connect\s*\(|:disconnect\s*\(", "Lowercase signal methods are deprecated. Use :Connect or :Disconnect."),
     (r"[Hh]umanoid:LoadAnimation\s*\(", "Humanoid:LoadAnimation is deprecated. Use Animator:LoadAnimation."),
     (r"\.KeyDown\b|\.KeyUp\b", "Mouse key events are deprecated. Use UserInputService."),
     (r"Instance\.new\s*\(\s*\"\"\s*,", "Set Parent last. Do not use the Instance.new parent argument."),
@@ -223,6 +226,8 @@ def prepare_sourcemap(base, temp):
 def is_unresolved_child(message):
     """Without a sourcemap, luau-lsp cannot know about children that exist only in the place."""
     if message.startswith("Unknown require") or message == "Value of type 'Instance?' could be nil":
+        return True
+    if LSP_MODULE_TYPE.fullmatch(message):
         return True
     match = LSP_MISSING_KEY.match(message)
     return bool(match and match.group(1) in CHILD_CONTAINER_CLASSES)

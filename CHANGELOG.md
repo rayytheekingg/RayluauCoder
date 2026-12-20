@@ -21,6 +21,19 @@ Phase 0 note: the existing Ray Luau Coder repo was not available during this upd
 - 2.1.0: Fusion 0.3 and React-lua v17.2.1 release years (GitHub pages showed day and month only); UIBlur and ParticleEmitter2D exist in the API definitions with no announcement (not used).
 - Not re-checked this cycle (long-standing, believed current): RunContext names, Parallel Luau API details, MemoryStore and MessagingService quota numbers, DataStore version API parameter lists, PolicyService field names, legacy chat retirement date, BodyMover class-level deprecation, `Instance:Remove`, `ChangeHistoryService:SetWaypoint` deprecation flag, profiler UI changes, subscription API names.
 
+## 2.1.1 / plugin 1.0.7 (2026-12-20): maintenance check
+
+Patch: the template check passes again, and the guides cover the Roblox docs changes from 2026-11-05 to 2026-12-19 (creator-docs ee698cc, Studio 0.751, Luau 0.751).
+
+- check: a type from another module (`Theme.ColorToken`) whose require can't be resolved without a sourcemap is now counted as unresolved, not as an error.
+- check: the lowercase `:connect` rule fires only on a signal property (`part.Touched:connect`), so `cleaner:connect` is no longer flagged. `:disconnect` is still flagged everywhere.
+- neat: code lines in a `Usage:` or `Example:` comment block are no longer reported as commented-out code.
+- templates: UIKit split under the 400-line limit. New UIKitParts.luau holds the style helpers, toast and modal backdrop; UIKit's public functions and types are unchanged. `UIKit.modal` is under 50 lines. Verified with a Rojo sourcemap.
+- templates: Cleaner.connect's callback parameter renamed to `handler` to fit the 120-character line limit.
+- companions.md: ephemeral engine methods (Studio MCP and plugins only, can change in any release), Roblox's Rojo guide, and `rojo syncback` safety.
+- language.md: Luau's in-development `class` syntax (0.747 to 0.749) is not for Roblox code yet.
+- Docs index refreshed: 85 guide pages added and 83 removed upstream, mostly education and promotion pages.
+
 ## 2.1.0 (2026-11-06): UI design, icons and studded maps
 
 Minor version: adds content; no 2.0.0 rule or template changed behavior. Built only from the references Emir approved (research/ui-maps-reference-catalog.md, "Approved" section).

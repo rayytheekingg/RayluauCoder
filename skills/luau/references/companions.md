@@ -13,7 +13,8 @@ Status checked on 2026-11-04. Recheck after 6 months. Install only what the curr
 
 Choose Rojo or Script Sync, not both, for the same scripts.
 
-- Rojo treats files as the source of truth. Use it for new projects, git, and teams.
+- Rojo treats files as the source of truth. Use it for new projects, git, and teams. Roblox's [Rojo guide](https://create.roblox.com/docs/projects/rojo) recommends "partially managed" for most teams: Rojo owns the code, and places and assets stay on Roblox.
+- To move an existing place into Rojo, `rojo syncback` imports a saved `.rbxl` once. It can delete or rewrite files, so run it on a clean branch and review the diff before you commit.
 - Script Sync suits a place that already lives in Studio. It ignores attributes and tags, so don't sync scripts that have them, because data loss can result. Script names must also be valid, unique file names.
 
 ## Built into Studio
@@ -85,6 +86,7 @@ When these tools are available:
 3. Use `multi_edit` only for places that don't use Rojo or Script Sync. In a synced project, edit the files, or the sync can overwrite the change.
 4. Use `start_stop_play`, `get_console_output`, and `screen_capture` to test runtime behaviour. Stop the playtest when you finish. For test steps and safety rules, read `references/studio-testing.md`.
 5. Treat `execute_luau` as able to change the open place. Use it for reads and for changes the user asked for.
+6. `execute_luau` and plugins can call [ephemeral methods](https://create.roblox.com/docs/scripting/ephemeral-apis), which print an "is an ephemeral API" warning. Roblox can change or remove them in any release, and game scripts can't call them. Use them only for one-off edits to the place, never in game code or templates. `ReflectionService:GetMethodsOfClass` marks them with `ReleaseState == "Ephemeral"`.
 
 A solo playtest doesn't prove multiplayer behaviour. Report what still needs a test with two players.
 

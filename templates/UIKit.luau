@@ -1,17 +1,17 @@
 --!strict
 -- UIKit: builds styled, scale-based UI pieces from Theme tokens. Client-side only.
 -- Place at: ReplicatedStorage/Shared/UIKit (Rojo: src/shared/UIKit.luau)
--- Requires: Theme and IconAtlas in the same folder.
+-- Requires: Theme, IconAtlas and UIKitParts in the same folder.
 --
 -- Every element gets a CollectionService tag (Panel, ButtonPrimary, ...) so the Theme StyleSheet
 -- can restyle it when the palette changes. Connections are made on the element itself, so
 -- Destroy() on the element cleans them up; no Cleaner needed inside this module.
 
 local CollectionService = game:GetService("CollectionService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local IconAtlas = require(script.Parent.IconAtlas)
+local Parts = require(script.Parent.UIKitParts)
 local Theme = require(script.Parent.Theme)
 
 export type ButtonVariant = "Primary" | "Secondary" | "Accent" | "Danger"
@@ -19,14 +19,6 @@ export type PanelVariant = "Panel" | "Card" | "Page"
 export type TextStyle = Theme.TextStyle
 
 -- Prop types are flat (no intersections) so table literals type check cleanly in both solvers.
-type FrameProps = {
-	name: string?,
-	size: UDim2?,
-	position: UDim2?,
-	anchorPoint: Vector2?,
-	parent: Instance?,
-}
-
 export type PanelProps = {
 	name: string?,
 	size: UDim2?,
@@ -95,124 +87,14 @@ export type ProgressBar = {
 	setProgress: (fraction: number) -> (),
 }
 
-local PRESS_SCALE = 0.95
-local HOVER_SCALE = 1.05
-local MIN_TOUCH_PX = 44
-local TOAST_SECONDS = 2.5
-local MODAL_DIM_TRANSPARENCY = 0.45
-
-local VARIANT_TOKENS: { [ButtonVariant]: { fill: Theme.ColorToken, label: Theme.ColorToken } } = {
-	Primary = { fill = "primary", label = "onPrimary" },
-	Secondary = { fill = "secondary", label = "onSecondary" },
-	Accent = { fill = "accent", label = "onAccent" },
-	Danger = { fill = "danger", label = "onDanger" },
-}
-
-local clickSound: Sound? = nil
-
-local function playClick()
-	if Theme.assets.clickSound == "rbxassetid://0" then
-		return
-	end
-	if not clickSound then
-		local sound = Instance.new("Sound")
-		sound.Name = "UIKitClick"
-		sound.SoundId = Theme.assets.clickSound
-		sound.Volume = 0.4
-		sound.Parent = SoundService
-		clickSound = sound
-	end
-	SoundService:PlayLocalSound(clickSound :: Sound)
-end
-
 local function applyFrameProps(
 	instance: GuiObject,
-	props: FrameProps | PanelProps | LabelProps | ButtonProps | IconButtonProps | ProgressBarProps
+	props: PanelProps | LabelProps | ButtonProps | IconButtonProps | ProgressBarProps
 )
 	instance.Name = props.name or instance.ClassName
 	instance.Size = props.size or instance.Size
 	instance.Position = props.position or instance.Position
 	instance.AnchorPoint = props.anchorPoint or instance.AnchorPoint
-end
-
-local function addCorner(instance: GuiObject, radius: UDim)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = instance
-end
-
-local function addStroke(instance: GuiObject, thickness: number, mode: Enum.ApplyStrokeMode?)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.color("stroke")
-	stroke.Thickness = thickness
-	stroke.ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border
-	stroke.Parent = instance
-end
-
-local function addShadow(instance: GuiObject)
-	local shadow = Instance.new("UIShadow")
-	shadow.Color = Color3.new(0, 0, 0)
-	shadow.Offset = Theme.shadow.offset
-	shadow.BlurRadius = Theme.shadow.blur
-	shadow.Transparency = Theme.shadow.transparency
-	shadow.Parent = instance
-end
-
-local function addPadding(instance: GuiObject, pixels: number)
-	local padding = Instance.new("UIPadding")
-	local amount = UDim.new(0, pixels)
-	padding.PaddingTop = amount
-	padding.PaddingBottom = amount
-	padding.PaddingLeft = amount
-	padding.PaddingRight = amount
-	padding.Parent = instance
-end
-
--- Callers set TextScaled = true themselves; this adds the min and max size clamp.
-local function addTextLimits(label: GuiObject, style: TextStyle)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = Theme.textSize[style]
-	limit.MinTextSize = Theme.minTextSize
-	limit.Parent = label
-end
-
--- Hover and press feedback through a UIScale, so layout is never disturbed.
-local function addFeedback(button: GuiButton)
-	local scale = Instance.new("UIScale")
-	scale.Parent = button
-
-	local function scaleTo(target: number)
-		if Theme.reducedMotion then
-			return
-		end
-		TweenService:Create(scale, Theme.tweenInfo("fast"), { Scale = target }):Play()
-	end
-
-	button.MouseEnter:Connect(function()
-		scaleTo(HOVER_SCALE)
-	end)
-	button.MouseLeave:Connect(function()
-		scaleTo(1)
-	end)
-	button.SelectionGained:Connect(function()
-		scaleTo(HOVER_SCALE)
-	end)
-	button.SelectionLost:Connect(function()
-		scaleTo(1)
-	end)
-	button.InputBegan:Connect(function(input: InputObject)
-		local inputType = input.UserInputType
-		if
-			inputType == Enum.UserInputType.MouseButton1
-			or inputType == Enum.UserInputType.Touch
-			or input.KeyCode == Enum.KeyCode.ButtonA
-		then
-			scaleTo(PRESS_SCALE)
-		end
-	end)
-	button.InputEnded:Connect(function()
-		scaleTo(1)
-	end)
 end
 
 local UIKit = {}
@@ -248,26 +130,15 @@ function UIKit.panel(props: PanelProps): Frame
 	frame.BorderSizePixel = 0
 	CollectionService:AddTag(frame, variant)
 
-	addCorner(frame, Theme.radius.large)
-	addStroke(frame, Theme.stroke.normal)
-	addShadow(frame)
+	Parts.addCorner(frame, Theme.radius.large)
+	Parts.addStroke(frame, Theme.stroke.normal)
+	Parts.addShadow(frame)
 
-	if props.studded and Theme.assets.studTile ~= "rbxassetid://0" then
-		local studs = Instance.new("ImageLabel")
-		studs.Name = "Studs"
-		studs.BackgroundTransparency = 1
-		studs.Size = UDim2.fromScale(1, 1)
-		studs.Image = Theme.assets.studTile
-		studs.ImageColor3 = Theme.color("studTint")
-		studs.ImageTransparency = Theme.studTransparency
-		studs.ScaleType = Enum.ScaleType.Tile
-		studs.TileSize = Theme.studTileSize
-		studs.ZIndex = 0
-		addCorner(studs, Theme.radius.large)
-		studs.Parent = frame
+	if props.studded then
+		Parts.addStudTile(frame)
 	end
 
-	addPadding(frame, props.padding or Theme.spacing.lg)
+	Parts.addPadding(frame, props.padding or Theme.spacing.lg)
 	frame.Parent = props.parent
 	return frame
 end
@@ -287,10 +158,10 @@ function UIKit.label(props: LabelProps): TextLabel
 	label.TextWrapped = true
 	label.TextScaled = true
 	CollectionService:AddTag(label, if props.muted then "TextMuted" else "TextBody")
-	addTextLimits(label, style)
+	Parts.addTextLimits(label, style)
 
 	if style == "display" or style == "title" then
-		addStroke(label, Theme.stroke.normal, Enum.ApplyStrokeMode.Contextual)
+		Parts.addStroke(label, Theme.stroke.normal, Enum.ApplyStrokeMode.Contextual)
 	end
 
 	label.Parent = props.parent
@@ -302,7 +173,7 @@ end
 ]=]
 function UIKit.button(props: ButtonProps): TextButton
 	local variant: ButtonVariant = props.variant or "Primary"
-	local tokens = VARIANT_TOKENS[variant]
+	local tokens = Parts.tokens(variant)
 	local button = Instance.new("TextButton")
 	applyFrameProps(button, props)
 	button.AutoButtonColor = false
@@ -315,23 +186,13 @@ function UIKit.button(props: ButtonProps): TextButton
 	button.TextScaled = true
 	CollectionService:AddTag(button, `Button{variant}`)
 
-	addTextLimits(button, "heading")
-	addCorner(button, Theme.radius.medium)
-	addStroke(button, Theme.stroke.normal)
-	addShadow(button)
-
-	local minSize = Instance.new("UISizeConstraint")
-	minSize.MinSize = Vector2.new(MIN_TOUCH_PX, MIN_TOUCH_PX)
-	minSize.Parent = button
-
-	addFeedback(button)
-	local onActivated = props.onActivated
-	button.Activated:Connect(function()
-		playClick()
-		if onActivated then
-			onActivated()
-		end
-	end)
+	Parts.addTextLimits(button, "heading")
+	Parts.addCorner(button, Theme.radius.medium)
+	Parts.addStroke(button, Theme.stroke.normal)
+	Parts.addShadow(button)
+	Parts.addMinTouchSize(button)
+	Parts.addFeedback(button)
+	Parts.onActivated(button, props.onActivated)
 
 	button.Parent = props.parent
 	return button
@@ -342,7 +203,7 @@ end
 ]=]
 function UIKit.iconButton(props: IconButtonProps): ImageButton
 	local variant: ButtonVariant = props.variant or "Primary"
-	local tokens = VARIANT_TOKENS[variant]
+	local tokens = Parts.tokens(variant)
 	local button = Instance.new("ImageButton")
 	applyFrameProps(button, props)
 	button.AutoButtonColor = false
@@ -351,17 +212,11 @@ function UIKit.iconButton(props: IconButtonProps): ImageButton
 	button.Selectable = true
 	CollectionService:AddTag(button, `Button{variant}`)
 
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1
-	ratio.Parent = button
-
-	local minSize = Instance.new("UISizeConstraint")
-	minSize.MinSize = Vector2.new(MIN_TOUCH_PX, MIN_TOUCH_PX)
-	minSize.Parent = button
-
-	addCorner(button, Theme.radius.medium)
-	addStroke(button, Theme.stroke.normal)
-	addShadow(button)
+	Parts.addSquare(button)
+	Parts.addMinTouchSize(button)
+	Parts.addCorner(button, Theme.radius.medium)
+	Parts.addStroke(button, Theme.stroke.normal)
+	Parts.addShadow(button)
 
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
@@ -373,17 +228,27 @@ function UIKit.iconButton(props: IconButtonProps): ImageButton
 	IconAtlas.apply(icon, props.icon)
 	icon.Parent = button
 
-	addFeedback(button)
-	local onActivated = props.onActivated
-	button.Activated:Connect(function()
-		playClick()
-		if onActivated then
-			onActivated()
-		end
-	end)
+	Parts.addFeedback(button)
+	Parts.onActivated(button, props.onActivated)
 
 	button.Parent = props.parent
 	return button
+end
+
+-- The square X button in the modal panel's top-right corner.
+local function modalCloseButton(panel: Frame, onClose: () -> ()): TextButton
+	local closeButton = UIKit.button({
+		name = "Close",
+		text = "X",
+		variant = "Danger",
+		size = UDim2.fromScale(0.1, 0.12),
+		position = UDim2.fromScale(1, 0),
+		anchorPoint = Vector2.new(0.6, 0.4),
+		parent = panel,
+		onActivated = onClose,
+	})
+	Parts.addSquare(closeButton)
+	return closeButton
 end
 
 --[=[
@@ -393,14 +258,7 @@ end
 	close button just hides the modal.
 ]=]
 function UIKit.modal(title: string, size: UDim2, parent: Instance, onCloseRequested: (() -> ())?): Modal
-	local root = Instance.new("Frame")
-	root.Name = `{title}Modal`
-	root.Size = UDim2.fromScale(1, 1)
-	root.BackgroundColor3 = Color3.new(0, 0, 0)
-	root.BackgroundTransparency = MODAL_DIM_TRANSPARENCY
-	root.Active = true -- blocks clicks from reaching the game behind the modal
-	root.Visible = false
-
+	local root = Parts.modalBackdrop(`{title}Modal`)
 	local panel = UIKit.panel({
 		name = "Panel",
 		size = size,
@@ -431,28 +289,6 @@ function UIKit.modal(title: string, size: UDim2, parent: Instance, onCloseReques
 	content.Position = UDim2.fromScale(0, 0.18)
 	content.Parent = panel
 
-	local modal: Modal
-
-	local closeButton = UIKit.button({
-		name = "Close",
-		text = "X",
-		variant = "Danger",
-		size = UDim2.fromScale(0.1, 0.12),
-		position = UDim2.fromScale(1, 0),
-		anchorPoint = Vector2.new(0.6, 0.4),
-		parent = panel,
-		onActivated = function()
-			if onCloseRequested then
-				onCloseRequested()
-			else
-				modal.close()
-			end
-		end,
-	})
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.AspectRatio = 1
-	square.Parent = closeButton
-
 	local function open()
 		root.Visible = true
 		openScale.Scale = if Theme.reducedMotion then 1 else 0.9
@@ -463,16 +299,9 @@ function UIKit.modal(title: string, size: UDim2, parent: Instance, onCloseReques
 		root.Visible = false
 	end
 
-	modal = {
-		root = root,
-		panel = panel,
-		content = content,
-		closeButton = closeButton,
-		open = open,
-		close = close,
-	}
+	local closeButton = modalCloseButton(panel, onCloseRequested or close)
 	root.Parent = parent
-	return modal
+	return { root = root, panel = panel, content = content, closeButton = closeButton, open = open, close = close }
 end
 
 --[=[
@@ -496,7 +325,7 @@ function UIKit.tabs(names: { string }, parent: Instance, onChanged: (name: strin
 	local function selectTab(selected: string)
 		for name, button in buttons do
 			local variant: ButtonVariant = if name == selected then "Primary" else "Secondary"
-			local tokens = VARIANT_TOKENS[variant]
+			local tokens = Parts.tokens(variant)
 			-- Swap tags so a linked StyleSheet restyles the tab; set colors too for unstyled use.
 			CollectionService:RemoveTag(button, "ButtonPrimary")
 			CollectionService:RemoveTag(button, "ButtonSecondary")
@@ -531,32 +360,9 @@ end
 
 --[=[
 	Shows a short message at the top of `parent` and removes it after a few seconds.
+	Signature: (parent: Instance, text: string, variant: ButtonVariant?)
 ]=]
-function UIKit.toast(parent: Instance, text: string, variant: ButtonVariant?)
-	local chosen: ButtonVariant = variant or "Primary"
-	local tokens = VARIANT_TOKENS[chosen]
-	local toast = Instance.new("TextLabel")
-	toast.Name = "Toast"
-	toast.AnchorPoint = Vector2.new(0.5, 0)
-	toast.Position = UDim2.fromScale(0.5, 0.04)
-	toast.Size = UDim2.fromScale(0.4, 0.07)
-	toast.BackgroundColor3 = Theme.color(tokens.fill)
-	toast.TextColor3 = Theme.color(tokens.label)
-	toast.FontFace = Theme.fonts.bodyBold
-	toast.Text = text
-	toast.TextScaled = true
-	addTextLimits(toast, "body")
-	addCorner(toast, Theme.radius.pill)
-	addStroke(toast, Theme.stroke.normal)
-	addShadow(toast)
-	toast.Parent = parent
-
-	task.delay(TOAST_SECONDS, function()
-		if toast.Parent then
-			toast:Destroy()
-		end
-	end)
-end
+UIKit.toast = Parts.toast
 
 --[=[
 	A horizontal progress bar. setProgress takes 0 to 1 and animates the fill.
@@ -566,15 +372,15 @@ function UIKit.progressBar(props: ProgressBarProps): ProgressBar
 	applyFrameProps(root, props)
 	root.BackgroundColor3 = Theme.color("bg2")
 	root.BorderSizePixel = 0
-	addCorner(root, Theme.radius.pill)
-	addStroke(root, Theme.stroke.normal)
+	Parts.addCorner(root, Theme.radius.pill)
+	Parts.addStroke(root, Theme.stroke.normal)
 
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BackgroundColor3 = Theme.color(props.fill or "success")
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
-	addCorner(fill, Theme.radius.pill)
+	Parts.addCorner(fill, Theme.radius.pill)
 	fill.Parent = root
 
 	root.Parent = props.parent

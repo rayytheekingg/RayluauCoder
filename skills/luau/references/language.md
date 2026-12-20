@@ -1,6 +1,6 @@
 # Luau language
 
-Checked against Luau's docs on 2026-11-05.
+Checked against Luau's docs and releases up to 0.751 on 2026-12-20.
 
 Sources: [Luau types](https://luau.org/types), [Luau syntax](https://luau.org/syntax), [Luau library](https://luau.org/library), [attributes](https://luau.org/attributes), [lint rules](https://luau.org/lint), [Luau performance](https://luau.org/performance)
 
@@ -70,6 +70,7 @@ end
 - `keyof<T>` and `index<T, K>` are built-in type functions.
 - `type function` runs at analysis time to compute types. Use it only when ordinary types can't express the shape.
 - Typed classes use `typeof(setmetatable(...))`, as in `templates/code/TypedModule.luau`.
+- Luau 0.747 to 0.749 added work on a `class` syntax with private fields. It is still in development, so don't write it in Roblox code until luau.org documents it and Studio runs it. Keep using the `setmetatable` pattern.
 
 ## Attributes and lint control
 

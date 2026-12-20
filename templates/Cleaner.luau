@@ -69,10 +69,10 @@ function Cleaner.add<T>(self: Cleaner, item: T): T
 end
 
 --[=[
-	Connects `callback` to `signal` and tracks the connection.
+	Connects `handler` to `signal` and tracks the connection.
 ]=]
-function Cleaner.connect<A...>(self: Cleaner, signal: RBXScriptSignal<A...>, callback: (A...) -> ()): RBXScriptConnection
-	return self:add(signal:Connect(callback))
+function Cleaner.connect<A...>(self: Cleaner, signal: RBXScriptSignal<A...>, handler: (A...) -> ()): RBXScriptConnection
+	return self:add(signal:Connect(handler))
 end
 
 --[=[
