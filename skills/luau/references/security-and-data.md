@@ -102,7 +102,7 @@ This is a platform requirement. Roblox can remove a game that skips it. Use `tem
 
 ## DataStore rules
 
-Use `templates/code/PlayerData.luau` as a starting point. Roblox's own sample is for reference only and warns against shipping it as-is.
+Use `templates/PlayerData.luau` (session locked) as a starting point. `templates/code/PlayerData.luau` is a smaller version without a lock. Roblox's own sample is for reference only and warns against shipping it as-is.
 
 Limits:
 
@@ -140,7 +140,7 @@ Studio needs a published place and "Enable Studio Access to API Services". Use a
 
 ## Purchases
 
-Use `templates/code/ProductReceipts.luau`.
+Use `templates/ProcessReceipt.luau` with `templates/PlayerData.luau`.
 
 - Set `MarketplaceService.ProcessReceipt` in one server script only.
 - A purchase counts as handled only when it hasn't been handled before, it's applied to the session, and it's saved.

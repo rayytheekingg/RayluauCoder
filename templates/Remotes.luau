@@ -58,6 +58,7 @@ return {
 	-- Client -> server requests (validated by RemoteHandler on the server)
 	Swing = remoteEvent("Swing"),
 	RequestPurchase = remoteEvent("RequestPurchase"),
+	ClaimDaily = remoteEvent("ClaimDaily"),
 
 	-- Server -> client notifications
 	Notify = remoteEvent("Notify"),

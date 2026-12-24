@@ -1,6 +1,6 @@
 ---
 name: luau
-description: Write, review, debug, and check Roblox game code in Luau. Use for ANY Roblox, Roblox Studio, Rojo, or Luau task, including .luau files, Script, LocalScript, ModuleScript, RemoteEvent, DataStore, protecting a game from exploiters, Output errors, lag, and "my Roblox game" requests.
+description: Write, review, debug, and check Roblox game code in Luau. Use for ANY Roblox, Roblox Studio, Rojo, or Luau task, including .luau files, Script, LocalScript, ModuleScript, RemoteEvent, DataStore, protecting a game from exploiters, Output errors, lag, in-game UI and HUDs, shops, maps and obbies, combat, NPCs, script templates, and "my Roblox game" requests.
 ---
 
 # Roblox Luau
@@ -14,6 +14,7 @@ Write Roblox code that is secure, typed, cleaned up, and checked. Never guess an
 | Command | Use |
 | --- | --- |
 | `RUN api-lookup Class.Member` | Verify an API. Also takes `Class`, `Enum.Name.Item`, and `--members` |
+| `RUN add <template> --project <folder>` | Copy a library template and everything it requires into a Rojo project. `RUN add --list` shows all |
 | `RUN check <path>` | Run the type checker, selene, stylua, neat, and the deprecated-API scan |
 | `RUN neat <path>` | Check style rules. `--fix` runs StyLua only |
 | `RUN setup` | Print install steps for missing tools |
@@ -32,7 +33,7 @@ Write Roblox code that is secure, typed, cleaned up, and checked. Never guess an
 
 If the Roblox Studio MCP tools are available, such as `mcp__Roblox_Studio__execute_luau`, you can run code in a real playtest. Read `references/studio-testing.md` first.
 
-Commands for the user: `/rayluau-new`, `/rayluau-check`, `/rayluau-review`, `/rayluau-choose`, `/rayluau-neat`, `/rayluau-test`.
+Commands for the user: `/rayluau-new`, `/rayluau-add`, `/rayluau-check`, `/rayluau-review`, `/rayluau-choose`, `/rayluau-neat`, `/rayluau-test`.
 
 ## Workflow
 
@@ -40,7 +41,7 @@ Commands for the user: `/rayluau-new`, `/rayluau-check`, `/rayluau-review`, `/ra
 2. Decide what runs on the server and what runs on the client.
 3. When a task needs a framework, library, data system, UI system, networking system, or architecture choice, read `references/systems.md` and follow its choosing rules.
 4. Read only the other references that the task needs.
-5. Start from `templates/code/` when a template fits. See `samples/` for complete examples.
+5. Start from a tested template when one fits (see "Library" below) instead of writing it from memory. See `samples/` for complete examples.
 6. Run `api-lookup` whenever you are unsure that an API exists or is current.
 7. Write the code, following `references/code-style.md`.
 8. Run `check` after every code change. Fix what it reports and run it again.
@@ -61,6 +62,24 @@ Commands for the user: `/rayluau-new`, `/rayluau-check`, `/rayluau-review`, `/ra
 | `references/performance.md` | Lag, memory, per-frame code, network traffic |
 | `references/pitfalls.md` | Code runs but behaves incorrectly |
 | `references/debugging.md` | Output errors and stack traces |
+
+## Library
+
+The plugin root holds a larger library. Read `${CLAUDE_PLUGIN_ROOT}/references/recipes.md` first: it maps a goal ("melee combat", "daily reward", "shop UI") to the templates and setup. In the tables above, `references/` means this skill's folder; library files are written with the full prefix.
+
+| Read | When |
+| --- | --- |
+| `${CLAUDE_PLUGIN_ROOT}/references/recipes.md` | Picking templates for a feature |
+| `${CLAUDE_PLUGIN_ROOT}/references/math-cframe.md` | Directions, CFrames, smoothing, projectiles, jump distances, raycasts |
+| `${CLAUDE_PLUGIN_ROOT}/references/type-patterns.md` | Fixing `--!strict` errors and shaping types |
+| `${CLAUDE_PLUGIN_ROOT}/references/tips-and-tricks.md` | Habits for language, time, networking, physics, performance, Studio |
+| `${CLAUDE_PLUGIN_ROOT}/references/deprecations.md` | Reviewing or fixing older code |
+| `${CLAUDE_PLUGIN_ROOT}/references/input-ui.md`, `ui-design.md`, `ui-style-guide.md`, `icons.md`, `design-workflow.md` | In-game UI, input, menus, icons |
+| `${CLAUDE_PLUGIN_ROOT}/references/map-building.md`, `lighting-presets.md` | Maps, studs, obbies, lighting |
+| `${CLAUDE_PLUGIN_ROOT}/references/monetization.md`, `data-persistence.md`, `studio-plugins.md` | Products and passes, DataStore detail, Studio plugins |
+| `${CLAUDE_PLUGIN_ROOT}/checklists/code-review.md`, `ui-review.md`, `map-review.md`, `fix-workflow.md` | Self-check before answering |
+
+Templates are in `${CLAUDE_PLUGIN_ROOT}/templates/*.luau`; each header says where it goes. For a real game, use `templates/PlayerData.luau` (session locked) and `templates/ProcessReceipt.luau`. The versions in `templates/code/` are minimal examples without a session lock; `templates/code/MockDataStore.luau` and `FilterText.luau` remain the ones to use.
 
 ## Script placement
 
@@ -105,7 +124,7 @@ Everything in `ReplicatedStorage` can be read by exploiters. Keep secrets and se
 - If a load fails, do not save defaults over the player's real data.
 - Use stable user IDs in keys, never display names.
 - Use session locks for trading and other duplication-sensitive data.
-- Grant developer products through `templates/code/ProductReceipts.luau`: once per `PurchaseId`, and report success only after saving.
+- Grant developer products through `templates/ProcessReceipt.luau`: once per `PurchaseId`, and report success only after saving.
 
 ### Clean up
 

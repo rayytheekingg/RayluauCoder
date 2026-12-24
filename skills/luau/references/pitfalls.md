@@ -16,7 +16,7 @@ Use this when code runs without an obvious error but behaves incorrectly. Check 
 | A remote sends a table without its data or methods | Remotes copy tables, drop metatables, and change some keys | Send plain data with string keys or an array |
 | `FireClient` never reaches the client | No handler yet, or it was dropped after the queue limit | Connect early. Let the client request the current state when ready |
 | The server freezes on a client request | It uses `InvokeClient`, or a handler yields forever | Use RemoteEvents, and add timeouts |
-| Data is reset to defaults | A failed load created defaults, which were saved later | Keep load failures from saving. See `templates/code/PlayerData.luau` |
+| Data is reset to defaults | A failed load created defaults, which were saved later | Keep load failures from saving. See `templates/PlayerData.luau` |
 | Data is lost on shutdown | No `BindToClose` wait | Wait for all saves in `BindToClose` |
 | Items are duplicated by teleports or rejoining | A second server loaded before the first save finished | Add session locks |
 | Memory rises slowly | Connections or player tables are not cleaned up | Disconnect them, and clear entries on leave |

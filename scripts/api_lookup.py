@@ -27,7 +27,7 @@ DEFINITIONS_URL = "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main
 DEFINITIONS_NAME = "globalTypes.None.d.luau"
 DOCS = "https://create.roblox.com/docs/reference/engine"
 DOCS_INDEX = Path(__file__).resolve().parent / "data" / "docs-index.json.gz"
-USER_AGENT = "RayluauCoder/1.0.7"
+USER_AGENT = "RayluauCoder/1.1.0"
 MAX_AGE_DAYS = 14
 
 EXIT_FOUND, EXIT_NOT_FOUND, EXIT_DEPRECATED, EXIT_NO_DUMP = 0, 1, 2, 4

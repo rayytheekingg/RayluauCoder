@@ -56,7 +56,7 @@ end
 
 function UIKitParts.addStroke(instance: GuiObject, thickness: number, mode: Enum.ApplyStrokeMode?)
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Theme.color("stroke")
+	Theme.paint(stroke, "Color", "stroke")
 	stroke.Thickness = thickness
 	stroke.ApplyStrokeMode = mode or Enum.ApplyStrokeMode.Border
 	stroke.Parent = instance
@@ -152,7 +152,7 @@ function UIKitParts.addStudTile(frame: Frame)
 	studs.BackgroundTransparency = 1
 	studs.Size = UDim2.fromScale(1, 1)
 	studs.Image = Theme.assets.studTile
-	studs.ImageColor3 = Theme.color("studTint")
+	Theme.paint(studs, "ImageColor3", "studTint")
 	studs.ImageTransparency = Theme.studTransparency
 	studs.ScaleType = Enum.ScaleType.Tile
 	studs.TileSize = Theme.studTileSize
@@ -193,8 +193,8 @@ function UIKitParts.toast(parent: Instance, text: string, variant: ButtonVariant
 	toast.AnchorPoint = Vector2.new(0.5, 0)
 	toast.Position = UDim2.fromScale(0.5, 0.04)
 	toast.Size = UDim2.fromScale(0.4, 0.07)
-	toast.BackgroundColor3 = Theme.color(tokens.fill)
-	toast.TextColor3 = Theme.color(tokens.label)
+	Theme.paint(toast, "BackgroundColor3", tokens.fill)
+	Theme.paint(toast, "TextColor3", tokens.label)
 	toast.FontFace = Theme.fonts.bodyBold
 	toast.Text = text
 	toast.TextScaled = true

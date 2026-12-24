@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # Finds a working Python 3.8+ and runs a RayluauCoder script.
-# Usage: run check|neat|api-lookup|setup|maintain [args]
+# Usage: run add|check|neat|api-lookup|setup|maintain [args]
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool="${1:-}"
 shift || true
 
 case "$tool" in
+  add) file="add.py" ;;
   check) file="check.py" ;;
   neat) file="neat.py" ;;
   api-lookup) file="api_lookup.py" ;;
   setup) file="setup.py" ;;
   maintain) file="maintain.py" ;;
   *)
-    echo "usage: run check|neat|api-lookup|setup|maintain [args]" >&2
+    echo "usage: run add|check|neat|api-lookup|setup|maintain [args]" >&2
     exit 64
     ;;
 esac
