@@ -30,6 +30,7 @@ export type ObbyProps = {
 	origin: CFrame,
 	seed: number,
 	jumps: number,
+	firstStage: number?, -- stage number of this section's first checkpoint; defaults to 1
 	palette: MapPalette,
 	parent: Instance,
 }
@@ -43,6 +44,8 @@ local MIN_GAP = 4
 local MAX_GAP = 9
 local MAX_RISE = 2.5
 local MAX_SIDE_STEP = 6
+local CHECKPOINT_SPAWN_HEIGHT = 4
+local CHARACTER_WAIT_SECONDS = 10
 
 local StudMap = {}
 
@@ -113,6 +116,8 @@ end
 	Generates an obby section: platforms with seeded random gaps, rises and side steps, a hazard strip
 	every few jumps (tagged KillBrick) and a checkpoint every few jumps (tagged Checkpoint).
 	The same seed always builds the same section. Returns the model.
+	Stage numbers must be unique in the place: give the next section
+	firstStage = this section's firstStage + jumps // 6.
 ]=]
 function StudMap.obbySection(props: ObbyProps): Model
 	local random = Random.new(props.seed)
@@ -127,8 +132,9 @@ function StudMap.obbySection(props: ObbyProps): Model
 			elseif jump % 2 == 0 then props.palette.platformAlt
 			else props.palette.platform
 
+		local stage = (props.firstStage or 1) + jump // CHECKPOINT_EVERY - 1
 		local platform = StudMap.part({
-			name = if isCheckpoint then `Checkpoint{jump}` else `Platform{jump}`,
+			name = if isCheckpoint then `Checkpoint{stage}` else `Platform{jump}`,
 			size = PLATFORM_SIZE,
 			cframe = cursor,
 			color = color,
@@ -136,7 +142,7 @@ function StudMap.obbySection(props: ObbyProps): Model
 			parent = model,
 		})
 		if isCheckpoint then
-			platform:SetAttribute("Stage", jump // CHECKPOINT_EVERY)
+			platform:SetAttribute("Stage", stage)
 		end
 
 		if jump % HAZARD_EVERY == 0 and not isCheckpoint then
@@ -163,21 +169,67 @@ function StudMap.obbySection(props: ObbyProps): Model
 	return model
 end
 
---[=[
-	Server only. Kills players who touch KillBrick parts and remembers the last Checkpoint each
-	player touched (as the "Stage" attribute on the player). Works for parts added later, so
-	streamed or generated sections are covered.
-]=]
-function StudMap.startHazards()
-	local function characterHumanoid(hit: BasePart): (Player?, Humanoid?)
-		local character = hit.Parent
-		if not character or not character:IsA("Model") then
-			return nil, nil
+local function characterHumanoid(hit: BasePart): (Player?, Humanoid?)
+	local character = hit.Parent
+	if not character or not character:IsA("Model") then
+		return nil, nil
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	return player, character:FindFirstChildOfClass("Humanoid")
+end
+
+local function findCheckpoint(stage: number): BasePart?
+	for _, part in CollectionService:GetTagged(CHECKPOINT_TAG) do
+		if part:IsA("BasePart") and part:GetAttribute("Stage") == stage then
+			return part
 		end
-		local player = Players:GetPlayerFromCharacter(character)
-		return player, character:FindFirstChildOfClass("Humanoid")
+	end
+	return nil
+end
+
+-- CharacterAdded can fire before the character is in the workspace and before the engine has moved
+-- it to a spawn, so wait for both and then one more frame before moving it.
+local function moveToCheckpoint(player: Player, character: Model)
+	local stage = player:GetAttribute("Stage")
+	local checkpoint = if typeof(stage) == "number" then findCheckpoint(stage) else nil
+	if not checkpoint then
+		return
+	end
+	if not character:IsDescendantOf(workspace) then
+		character.AncestryChanged:Wait()
+	end
+	if not character:WaitForChild("HumanoidRootPart", CHARACTER_WAIT_SECONDS) then
+		return
+	end
+	task.wait()
+	if player.Character == character then
+		local height = checkpoint.Size.Y / 2 + CHECKPOINT_SPAWN_HEIGHT
+		character:PivotTo(checkpoint.CFrame * CFrame.new(0, height, 0))
+	end
+end
+
+local function respawnAtCheckpoints()
+	local function onPlayer(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			moveToCheckpoint(player, character)
+		end)
+		if player.Character then
+			task.spawn(moveToCheckpoint, player, player.Character)
+		end
 	end
 
+	Players.PlayerAdded:Connect(onPlayer)
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+end
+
+--[=[
+	Server only. Kills players who touch KillBrick parts, remembers the highest Checkpoint each
+	player touched (the "Stage" attribute on the player) and respawns them there. Works for parts
+	added later, so streamed or generated sections are covered.
+]=]
+function StudMap.startHazards()
 	local function onKillBrick(instance: Instance)
 		if not instance:IsA("BasePart") then
 			return
@@ -217,6 +269,8 @@ function StudMap.startHazards()
 		onCheckpoint(part)
 	end
 	CollectionService:GetInstanceAddedSignal(CHECKPOINT_TAG):Connect(onCheckpoint)
+
+	respawnAtCheckpoints()
 end
 
 return StudMap

@@ -87,7 +87,7 @@ Styling Transitions: `rule:SetPropertyTransition("BackgroundColor3", params)` or
 When to use what:
 - Colors, fonts, corner radii and strokes shared by many elements: Styling API.
 - One-off animations, reward reveals, sequences: TweenService in code (templates/UIKit.luau).
-- Both can coexist. Styles override instance properties [A1], so code may set defaults (UIKit does) and a linked StyleSheet restyles them. Do not animate a styled property from code; animate a UIScale or a property no rule touches.
+- Both can coexist, but a property you set explicitly wins over any StyleRule. So a rule never restyles a color that code assigned: UIKit paints with `Theme.paint`, which repaints on `Theme.setPalette`, and the StyleSheet covers hand-built tagged UI. Do not animate a styled property from code; animate a UIScale or a property no rule touches.
 
 ## 4. Layout rules
 

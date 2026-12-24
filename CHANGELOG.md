@@ -21,6 +21,27 @@ Phase 0 note: the existing Ray Luau Coder repo was not available during this upd
 - 2.1.0: Fusion 0.3 and React-lua v17.2.1 release years (GitHub pages showed day and month only); UIBlur and ParticleEmitter2D exist in the API definitions with no announcement (not used).
 - Not re-checked this cycle (long-standing, believed current): RunContext names, Parallel Luau API details, MemoryStore and MessagingService quota numbers, DataStore version API parameter lists, PolicyService field names, legacy chat retirement date, BodyMover class-level deprecation, `Instance:Remove`, `ChangeHistoryService:SetWaypoint` deprecation flag, profiler UI changes, subscription API names.
 
+## 2.2.0 / plugin 1.1.0 (2026-12-23): library reaches Claude Code, new templates, bug fixes
+
+Fixed
+
+- Plugin: Claude Code never loaded the root `SKILL.md` (a plugin with a `skills/` folder ignores it), so none of the 2.x references, templates or checklists were used. The `luau` skill now routes to them.
+- PlayerData: a purchase that arrived during the leave or shutdown save could return `PurchaseGranted` without the grant being saved, and so could a purchase queued behind a save that found the lock lost. Saves now run one at a time per player.
+- StudMap: checkpoints recorded the stage but did not respawn the player there. Stage numbers can now continue across sections (`firstStage`).
+- Theme and UIKit: `setPalette` did not recolor code-built UI, because explicitly set properties override StyleRules. New `Theme.paint` repaints them.
+- default.project.json: `rojo build` failed in a project without a `Packages` folder.
+
+Added
+
+- Templates: Signal, TableUtil, Format, Cooldown, Retry, StateMachine, Spring, ObjectPool, TagBinder, DailyStreak, MeleeService, Melee.client, NpcChaser, Leaderboard, GamePassService, DailyRewardService, Sprint.client, CameraShake.
+- Remotes gains `ClaimDaily`; PlayerData profiles gain `dailyStreak` and `dailyLastDay` (old saves are filled in on load).
+- References: recipes, math-cframe, type-patterns, tips-and-tricks.
+- `scripts/run add` and `/rayluau-add`.
+- The `luau` skill's data and purchase guides now point to the session-locked root templates, not the minimal ones in `templates/code/`.
+- `tests/`: behaviour tests with a mock Roblox runtime (`python3 tests/run.py`, needs the `luau` CLI).
+
+Checked: all root templates together in a Rojo project pass luau-lsp 1.70.1 (old and New Type Solver), StyLua 2.5.2, neat and the deprecated-API scan. Selene 0.32.0 passes with a `luau` base plus Roblox globals, because its Roblox library could not be downloaded here. The new templates have not been playtested in Studio.
+
 ## 2.1.1 / plugin 1.0.7 (2026-12-20): maintenance check
 
 Patch: the template check passes again, and the guides cover the Roblox docs changes from 2026-11-05 to 2026-12-19 (creator-docs ee698cc, Studio 0.751, Luau 0.751).

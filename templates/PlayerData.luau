@@ -4,6 +4,8 @@
 --
 -- Why a session lock: without one, a player who rejoins fast can load on server B before server A
 -- finishes saving, and server A's late save overwrites the new progress (rollbacks and item dupes).
+-- Why saves are serialised: a change made while the release save is in flight is never written, so
+-- get() and saveNow() refuse a closing session and ProcessReceipt lets Roblox retry later.
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -19,12 +21,15 @@ local LOCK_WAIT_SECONDS = 6
 local MAX_RETRIES = 5
 local MAX_BACKOFF_SECONDS = 30
 local CLOSE_TIMEOUT_SECONDS = 25 -- BindToClose has 30 seconds in total
+local SAVE_QUEUE_POLL_SECONDS = 0.1
 
 export type Profile = {
 	version: number,
 	coins: number,
 	inventory: { [string]: number },
 	recentPurchaseIds: { string }, -- used by ProcessReceipt to avoid double grants
+	dailyStreak: number, -- used by DailyRewardService
+	dailyLastDay: number,
 }
 
 type Record = {
@@ -35,7 +40,10 @@ type Record = {
 
 type Session = {
 	profile: Profile,
-	released: boolean,
+	closing: boolean, -- a release save has started; the profile must not change any more
+	saving: boolean,
+	released: boolean, -- the lock is no longer ours; nothing more will be written
+	lostLock: boolean,
 }
 
 local store = DataStoreService:GetDataStore(STORE_NAME)
@@ -50,6 +58,8 @@ local function defaultProfile(): Profile
 		coins = 0,
 		inventory = {},
 		recentPurchaseIds = {},
+		dailyStreak = 0,
+		dailyLastDay = 0,
 	}
 end
 
@@ -125,17 +135,11 @@ local function load(player: Player): Profile?
 	return nil
 end
 
-local function save(userId: number, session: Session, release: boolean): boolean
-	if session.released then
-		return true
-	end
+local function write(userId: number, session: Session, release: boolean): boolean
 	local key = tostring(userId)
 	local lostLock = false
 	local ok = withRetry(`save {key}`, function(): boolean
 		store:UpdateAsync(key, function(old: Record?): (Record?, { number }?)
-			if session.released then
-				return nil, nil -- another save already released this session
-			end
 			if old and old.lockJobId ~= serverId then
 				lostLock = true
 				return nil, nil -- never overwrite data another server now owns
@@ -151,6 +155,7 @@ local function save(userId: number, session: Session, release: boolean): boolean
 	if lostLock then
 		warn(`[PlayerData] lost session lock for {key}; save skipped`)
 		session.released = true
+		session.lostLock = true
 		-- Progress from here on could not be saved, so stop the session instead of letting them play on.
 		local player = Players:GetPlayerByUserId(userId)
 		if player and not release then
@@ -164,15 +169,32 @@ local function save(userId: number, session: Session, release: boolean): boolean
 	return ok
 end
 
+-- One save at a time per session, so a release can never race an autosave or a purchase save.
+local function save(userId: number, session: Session, release: boolean): boolean
+	if release then
+		session.closing = true
+	end
+	while session.saving do
+		task.wait(SAVE_QUEUE_POLL_SECONDS)
+	end
+	if session.released then
+		return not session.lostLock -- a queued purchase save must not report success after a lost lock
+	end
+	session.saving = true
+	local ok = write(userId, session, session.closing) -- once closing, every write releases
+	session.saving = false
+	return ok
+end
+
 local PlayerData = {}
 
 --[=[
-	Returns the loaded profile for `player`, or nil if it is not loaded yet or failed to load.
-	Mutate the returned table directly; it is saved on autosave, on leave and on shutdown.
+	Returns the loaded profile for `player`, or nil if it is not loaded, failed to load or is closing.
+	Mutate the returned table directly and without yielding; it is saved on autosave, leave and shutdown.
 ]=]
 function PlayerData.get(player: Player): Profile?
 	local session = sessions[player]
-	return if session and not session.released then session.profile else nil
+	return if session and not session.closing and not session.released then session.profile else nil
 end
 
 --[=[
@@ -181,7 +203,7 @@ end
 ]=]
 function PlayerData.saveNow(player: Player): boolean
 	local session = sessions[player]
-	if not session then
+	if not session or session.closing or session.released then
 		return false
 	end
 	return save(player.UserId, session, false)
@@ -195,7 +217,13 @@ local function onPlayerAdded(player: Player)
 		end
 		return
 	end
-	local session: Session = { profile = profile, released = false }
+	local session: Session = {
+		profile = profile,
+		closing = false,
+		saving = false,
+		released = false,
+		lostLock = false,
+	}
 	if not player.Parent then
 		-- Left while loading: release the lock right away.
 		save(player.UserId, session, true)
@@ -227,7 +255,9 @@ function PlayerData.start()
 		while true do
 			task.wait(AUTOSAVE_SECONDS)
 			for player, session in sessions do
-				task.spawn(save, player.UserId, session, false)
+				if not session.closing then
+					task.spawn(save, player.UserId, session, false)
+				end
 			end
 		end
 	end)

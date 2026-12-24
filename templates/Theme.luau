@@ -3,6 +3,10 @@
 -- Place at: ReplicatedStorage/Shared/Theme (Rojo: src/shared/Theme.luau)
 -- Palettes mirror templates/palettes.json. When you change a hex value, change both and run
 -- tools/check_contrast.py.
+-- Code that sets a color property overrides any StyleRule, so code-built UI uses Theme.paint, which
+-- remembers the token and repaints on setPalette. The StyleSheet covers hand-built, tagged UI.
+
+local CollectionService = game:GetService("CollectionService")
 
 export type PaletteName = "StuddedClassic" | "CandyPop" | "NeonNight"
 
@@ -104,6 +108,9 @@ local TAG_RULES: { [string]: { [string]: ColorToken } } = {
 	TextMuted = { TextColor3 = "textMuted" },
 }
 
+local PAINTED_TAG = "ThemePainted"
+local PAINT_PREFIX = "Theme_"
+
 local paletteChanged = Instance.new("BindableEvent")
 local currentPalette: PaletteName = "StuddedClassic"
 local tokenSheet: StyleSheet? = nil
@@ -170,8 +177,29 @@ local function writeTokens(sheet: StyleSheet)
 end
 
 --[=[
-	Switches the active palette. Styled UI (linked to Theme.getStyleSheet) updates immediately;
-	code that read Theme.color earlier should listen to Theme.paletteChanged.
+	Sets `instance[property]` to the token's color and remembers it, so setPalette repaints it.
+]=]
+function Theme.paint(instance: Instance, property: string, token: ColorToken)
+	instance:SetAttribute(PAINT_PREFIX .. property, token)
+	CollectionService:AddTag(instance, PAINTED_TAG)
+	local target = instance :: any
+	target[property] = Theme.color(token)
+end
+
+local function repaint()
+	for _, instance in CollectionService:GetTagged(PAINTED_TAG) do
+		for name, token in instance:GetAttributes() do
+			if string.sub(name, 1, #PAINT_PREFIX) == PAINT_PREFIX then
+				local target = instance :: any
+				target[string.sub(name, #PAINT_PREFIX + 1)] = Theme.color(token :: any)
+			end
+		end
+	end
+end
+
+--[=[
+	Switches the active palette. UI painted with Theme.paint (all of UIKit) and UI styled by
+	Theme.getStyleSheet update immediately; other code can listen to Theme.paletteChanged.
 ]=]
 function Theme.setPalette(name: PaletteName)
 	assert(PALETTES[name], `Theme.setPalette: unknown palette {name}`)
@@ -179,6 +207,7 @@ function Theme.setPalette(name: PaletteName)
 	if tokenSheet then
 		writeTokens(tokenSheet)
 	end
+	repaint()
 	paletteChanged:Fire(name)
 end
 

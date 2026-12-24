@@ -3,9 +3,9 @@
 -- Place at: ReplicatedStorage/Shared/UIKit (Rojo: src/shared/UIKit.luau)
 -- Requires: Theme, IconAtlas and UIKitParts in the same folder.
 --
--- Every element gets a CollectionService tag (Panel, ButtonPrimary, ...) so the Theme StyleSheet
--- can restyle it when the palette changes. Connections are made on the element itself, so
--- Destroy() on the element cleans them up; no Cleaner needed inside this module.
+-- Every element gets a CollectionService tag (Panel, ButtonPrimary, ...) for the Theme StyleSheet, and
+-- its colors are set with Theme.paint so they follow palette changes. Connections are made on the
+-- element itself, so Destroy() on the element cleans them up; no Cleaner needed inside this module.
 
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
@@ -126,7 +126,8 @@ function UIKit.panel(props: PanelProps): Frame
 	local variant: PanelVariant = props.variant or "Panel"
 	local frame = Instance.new("Frame")
 	applyFrameProps(frame, props)
-	frame.BackgroundColor3 = Theme.color(if variant == "Card" then "bg2" elseif variant == "Page" then "bg0" else "bg1")
+	local fill: Theme.ColorToken = if variant == "Card" then "bg2" elseif variant == "Page" then "bg0" else "bg1"
+	Theme.paint(frame, "BackgroundColor3", fill)
 	frame.BorderSizePixel = 0
 	CollectionService:AddTag(frame, variant)
 
@@ -153,7 +154,7 @@ function UIKit.label(props: LabelProps): TextLabel
 	label.BackgroundTransparency = 1
 	label.Text = props.text
 	label.FontFace = if style == "display" or style == "title" then Theme.fonts.title else Theme.fonts.body
-	label.TextColor3 = Theme.color(if props.muted then "textMuted" else "text")
+	Theme.paint(label, "TextColor3", if props.muted then "textMuted" else "text")
 	label.TextXAlignment = props.alignment or Enum.TextXAlignment.Center
 	label.TextWrapped = true
 	label.TextScaled = true
@@ -177,10 +178,10 @@ function UIKit.button(props: ButtonProps): TextButton
 	local button = Instance.new("TextButton")
 	applyFrameProps(button, props)
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Theme.color(tokens.fill)
+	Theme.paint(button, "BackgroundColor3", tokens.fill)
 	button.BorderSizePixel = 0
 	button.Text = props.text
-	button.TextColor3 = Theme.color(tokens.label)
+	Theme.paint(button, "TextColor3", tokens.label)
 	button.FontFace = Theme.fonts.bodyBold
 	button.Selectable = true
 	button.TextScaled = true
@@ -207,7 +208,7 @@ function UIKit.iconButton(props: IconButtonProps): ImageButton
 	local button = Instance.new("ImageButton")
 	applyFrameProps(button, props)
 	button.AutoButtonColor = false
-	button.BackgroundColor3 = Theme.color(tokens.fill)
+	Theme.paint(button, "BackgroundColor3", tokens.fill)
 	button.BorderSizePixel = 0
 	button.Selectable = true
 	CollectionService:AddTag(button, `Button{variant}`)
@@ -224,7 +225,7 @@ function UIKit.iconButton(props: IconButtonProps): ImageButton
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Size = UDim2.fromScale(0.65, 0.65)
-	icon.ImageColor3 = Theme.color(tokens.label)
+	Theme.paint(icon, "ImageColor3", tokens.label)
 	IconAtlas.apply(icon, props.icon)
 	icon.Parent = button
 
@@ -330,8 +331,8 @@ function UIKit.tabs(names: { string }, parent: Instance, onChanged: (name: strin
 			CollectionService:RemoveTag(button, "ButtonPrimary")
 			CollectionService:RemoveTag(button, "ButtonSecondary")
 			CollectionService:AddTag(button, `Button{variant}`)
-			button.BackgroundColor3 = Theme.color(tokens.fill)
-			button.TextColor3 = Theme.color(tokens.label)
+			Theme.paint(button, "BackgroundColor3", tokens.fill)
+			Theme.paint(button, "TextColor3", tokens.label)
 		end
 		onChanged(selected)
 	end
@@ -370,14 +371,14 @@ UIKit.toast = Parts.toast
 function UIKit.progressBar(props: ProgressBarProps): ProgressBar
 	local root = Instance.new("Frame")
 	applyFrameProps(root, props)
-	root.BackgroundColor3 = Theme.color("bg2")
+	Theme.paint(root, "BackgroundColor3", "bg2")
 	root.BorderSizePixel = 0
 	Parts.addCorner(root, Theme.radius.pill)
 	Parts.addStroke(root, Theme.stroke.normal)
 
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
-	fill.BackgroundColor3 = Theme.color(props.fill or "success")
+	Theme.paint(fill, "BackgroundColor3", props.fill or "success")
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
 	Parts.addCorner(fill, Theme.radius.pill)

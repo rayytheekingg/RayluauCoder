@@ -34,7 +34,7 @@ A bootstrap script can require each service, then call `start` on each one. Avoi
 
 ## Player data
 
-**Default:** the built-in DataStore wrapper in `templates/code/PlayerData.luau`, unless duplication or loss would seriously hurt the game.
+**Default:** the built-in DataStore wrapper in `templates/PlayerData.luau`, unless duplication or loss would seriously hurt the game.
 
 | Option | Choose when | Avoid when | Cost | Status |
 | --- | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ Rules:
 - Roblox doesn't keep per-player product history for you, so store it yourself if you need it.
 - Never use `PromptProductPurchaseFinished` to grant items.
 - Paid random items must check `PolicyService` and show odds. See `security-and-data.md`.
-- Start from `templates/code/ProductReceipts.luau`.
+- Start from `templates/ProcessReceipt.luau`.
 
 ## Input, chat, audio, and movement
 

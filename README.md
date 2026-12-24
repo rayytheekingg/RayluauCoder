@@ -1,6 +1,6 @@
 # Ray Luau Coder
 
-Version 2.1.0, verified against Roblox and Luau as of 2026-11-06.
+Version 2.2.0 (plugin 1.1.0). Engine facts verified as of 2026-12-20.
 
 A Claude skill for writing, reviewing and fixing Roblox code, and for designing Roblox UI and bright studded maps. It keeps Claude on current APIs, server-authoritative security, safe DataStore and purchase handling, one clean coding standard, and one design system.
 
@@ -19,7 +19,7 @@ ray-luau-coder/
   SKILL.md                 core rules, workflows, indexes (read first)
   README.md
   CHANGELOG.md             version history, unverified items, sources, update procedure
-  references/              17 topic files (language, runtime, security, data, input, monetization,
+  references/              21 topic files (recipes, math, types, tips, language, runtime, security, data, input, monetization,
                            performance, tooling, Studio plugins, deprecations, clean-code standard,
                            UI design, UI style guide, icons, map building, lighting presets, design workflow)
   templates/               lint-clean Luau templates, palettes and project configs
@@ -36,6 +36,14 @@ ray-luau-coder/
 **Claude Code**: copy the folder to `~/.claude/skills/ray-luau-coder/` for all projects, or `.claude/skills/ray-luau-coder/` inside one project.
 
 Then just ask for Roblox work ("write a coin pickup system", "fix this DataStore script"). The skill triggers on Roblox, Luau, Studio, DataStore, RemoteEvent, Rojo and related terms.
+
+## What's new in 2.2.0
+
+- Claude Code now reaches the whole library through the `luau` skill (it did not before).
+- 18 new templates: utilities, melee combat, NPC chase, leaderboard, game passes, daily rewards, sprint, camera shake.
+- New guides: recipes, math and CFrame cookbook, strict typing patterns, tips and tricks.
+- `/rayluau-add` copies a template and everything it needs into your project.
+- Fixes: lost purchases during save, checkpoint respawn, palette switching, project build without `Packages`.
 
 ## What's new in 2.1.0
 

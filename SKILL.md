@@ -5,7 +5,7 @@ description: Write, review, and fix Roblox and Luau code, and design Roblox UI a
 
 # Ray Luau Coder
 
-Version 2.1.1. Verified against Roblox and Luau as of 2026-12-20.
+Version 2.2.0. Verified against Roblox and Luau as of 2026-12-20; templates and code guides added 2026-12-23.
 
 This skill makes Claude write Roblox code that is current, secure, and clean, and fix existing code with the smallest safe change. Read this file first. Open a reference file only when the task touches its topic.
 
@@ -40,6 +40,10 @@ This skill makes Claude write Roblox code that is current, secure, and clean, an
 
 | File | Open when the task involves |
 |---|---|
+| references/recipes.md | Picking templates for a feature (start here) |
+| references/math-cframe.md | Vectors, CFrames, smoothing, projectiles, jump reach, spatial queries |
+| references/type-patterns.md | `--!strict` errors and type shapes |
+| references/tips-and-tricks.md | Everyday habits: language, time, networking, physics, performance |
 | references/luau-language.md | Types, generics, syntax, `buffer`, `vector`, native codegen, type solver questions |
 | references/engine-runtime.md | task library, RunService events, require, Parallel Luau, streaming, characters, physics, spatial queries |
 | references/networking-security.md | Remotes, validation, exploits, Server Authority |
@@ -81,6 +85,12 @@ Copy and adapt. All pass luau-lsp analyze (old and New Type Solver), Selene and 
 | templates/ShopCatalog.luau, ShopService.luau, ShopUI.client.luau | Full shop: shared catalog, server validation, client UI | Shared / Services / StarterPlayerScripts |
 | templates/LightingPresets.luau | Apply or tween SunnyToy, Sunset, NeonNight, Spooky | ReplicatedStorage/Shared |
 | templates/StudMap.luau | Stud parts, checkered floors, seeded obby sections, kill brick and checkpoint handling | ServerScriptService/Server |
+| templates/Signal, TableUtil, Format, Cooldown, Retry, StateMachine, Spring, ObjectPool, TagBinder, DailyStreak | Shared building blocks | ReplicatedStorage/Shared |
+| templates/MeleeService.luau + Melee.client.luau | Server-validated sword combat | Services / StarterPlayerScripts |
+| templates/NpcChaser.luau | Tagged enemies that pathfind to players | ServerScriptService/Server/Services |
+| templates/Leaderboard.luau, GamePassService.luau, DailyRewardService.luau | Leaderstats and top list, pass perks, daily streak | ServerScriptService/Server/Services |
+| templates/Sprint.client.luau, CameraShake.luau | Sprint (IAS), spring screen shake | StarterPlayerScripts / Shared |
+| scripts/add.py | Copy templates and their requirements into a Rojo project | plugin tools |
 | tools/build_icon_atlas.py, tools/check_contrast.py | Icon atlas builder; WCAG contrast check for palettes | project tools |
 | templates/default.project.json | Rojo project layout | project root |
 | templates/selene.toml, stylua.toml, .luaurc | Lint, format, strict mode | project root |
